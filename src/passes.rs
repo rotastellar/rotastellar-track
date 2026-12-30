@@ -14,7 +14,8 @@ pub struct Pass {
     pub aos: DateTime<Utc>,
     /// Time of closest approach: the moment of highest elevation between `aos` and `los`. The pass is
     /// sampled every 30 seconds and the search is refined around the highest sample, so a pass with more
-    /// than one high point (a Molniya orbit, a geostationary satellite) reports the highest of them.
+    /// than one high point (a Molniya orbit, a geostationary satellite) reports the highest of them, as far
+    /// as samples 30 seconds apart can tell two nearly equal high points apart.
     pub tca: DateTime<Utc>,
     /// Loss of signal: the satellite drops through the minimum elevation. If it was still above it when the
     /// search window closed, this is the end of the window.
@@ -294,6 +295,19 @@ mod tests {
         let (x, top) = highest(&hump, 10.0, 11.0).unwrap();
         assert_eq!(x, 11.0);
         assert!((top - 3.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn a_top_near_an_end_is_not_mistaken_for_the_end() {
+        // top at x = 12, bracket ending 0.1 units past it: the top is the top, not the end. Only a top within
+        // the search's own resolution (2 µs) of an end is reported as that end.
+        let (x, top) = highest(&hump, 0.0, 12.1).unwrap();
+        assert!((x - 12.0).abs() < 1e-5 && x < 12.1, "{x}");
+        assert!((top - 4.0).abs() < 1e-9);
+        let (x, _) = highest(&hump, 11.9, 30.0).unwrap();
+        assert!((x - 12.0).abs() < 1e-5 && x > 11.9, "{x}");
+        let (x, _) = highest(&hump, 12.0 - 1e-6, 30.0).unwrap();
+        assert_eq!(x, 12.0 - 1e-6, "a top one microsecond from the end is the end");
     }
 
     #[test]

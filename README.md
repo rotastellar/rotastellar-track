@@ -100,9 +100,11 @@ Two more tests check the pass search against itself rather than against a refere
 
 - **UTC is used as UT1, and polar motion is ignored**, when a position is turned into a place on the ground.
   UT1 and UTC are kept within 0.9 s of each other, which is at most about 420 m along the equator. Measured
-  against Skyfield with its real UT1, for July 2020 when the two differed by 0.23 s: 105 m on the ground,
-  0.04 s in rise and set times, and 0.008 degrees in a pass's highest elevation. A program that needs better
-  needs Earth orientation data, which this crate does not load.
+  against Skyfield with its real UT1, on dates when the two differed by about 0.2 s (July 2020 and June
+  2006): 105 m on the ground; in the six pass cases, up to 0.2 s at rise and set and 0.012 degrees in a
+  pass's highest elevation. The 0.2 s is the GPS satellite, which crosses a threshold slowly; for the ISS
+  it is under 0.1 s. A program that needs better needs Earth orientation data, which this crate does not
+  load.
 - **Elevation is geometric.** There is no atmospheric refraction, which lifts objects near the horizon by
   about half a degree.
 - **An element set is a fit that is valid near its epoch.** A set a week old can be kilometres off, and one

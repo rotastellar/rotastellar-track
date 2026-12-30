@@ -254,14 +254,16 @@ def pass_table(table, ts, cases):
 iss0 = epoch_of(ISS[1], ISS[2])
 molniya0 = dt.datetime(2006, 6, 26, 17, 0, 0, tzinfo=dt.timezone.utc)
 gps0 = epoch_of(GPS[1], GPS[2])
-pass_table("PASSES_UT1_EQ_UTC", ts_eq, [
+PASS_CASES = [
     (ISS, KENNEDY, iss0, 72, 10.0),
     (ISS, SINGAPORE, iss0, 72, 0.0),
     (ISS, SYDNEY, iss0, 72, 5.0),
     (ISS, KENNEDY, iss0, 240, 60.0),   # short, steep passes: the shortest is under 30 s
     (MOLNIYA, ALMATY, molniya0, 15, 10.0),  # one eleven-hour pass with two high points
     (GPS, KENNEDY, gps0, 48, 10.0),
-])
-pass_table("PASSES_REAL_UT1", ts_real, [(ISS, KENNEDY, iss0, 72, 10.0)])
+]
+pass_table("PASSES_UT1_EQ_UTC", ts_eq, PASS_CASES)
+# the same six cases with Skyfield's real UT1: a slow satellite shifts more in time than a fast one
+pass_table("PASSES_REAL_UT1", ts_real, PASS_CASES)
 
 sys.stdout.write("\n".join(out).rstrip("\n") + "\n")

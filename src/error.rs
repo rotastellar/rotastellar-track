@@ -7,10 +7,11 @@ pub enum Error {
     /// The text is not a two-line element set: wrong number of lines, a bad checksum, a field that does not
     /// parse. The message says which line and where.
     Tle(String),
-    /// The elements parsed, but they do not describe an orbit SGP4 can propagate (for example an
-    /// eccentricity of 1 or more).
+    /// The elements parsed, but SGP4 cannot be set up for them (for example a mean motion that gives no
+    /// physical orbit).
     Elements(String),
-    /// SGP4 could not produce a state at the requested time (for example the satellite has decayed).
+    /// SGP4 has no state for the requested time, or the state it gives is inside the Earth (the satellite
+    /// has decayed).
     Propagation(String),
     /// A time is too far from the element set's epoch to be represented.
     Time(String),

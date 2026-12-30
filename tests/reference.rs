@@ -287,9 +287,19 @@ fn passes_match_skyfields_altitude_when_ut1_is_utc() {
 
 #[test]
 fn what_taking_utc_for_ut1_costs_in_pass_times() {
+    // the same six cases against Skyfield with its real UT1 (UT1 - UTC was -0.23 s in July 2020 and
+    // +0.20 s in June 2006). A slow satellite crosses a threshold slowly, so its times shift the most.
+    for case in PASSES_REAL_UT1 {
+        let (t, tca, el, _, n) = pass_differences(std::slice::from_ref(case));
+        println!("  real UT1, {} above {}°: {n} passes; {:.3} s at rise or set, {:.3} s at the top, {:.4}° in height", case.name, case.min_el, t, tca, el);
+    }
     let (t, tca, el, az, count) = pass_differences(PASSES_REAL_UT1);
-    println!("passes, real UT1: {count} passes; largest difference {:.3} s at rise or set, {:.3} s at the top, {:.4}° in height, {:.4}° in bearing", t, tca, el, az);
-    assert!(t < 0.2 && tca < 0.2, "{t} s, {tca} s");
+    println!(
+        "passes, real UT1: {count} passes over {} cases; largest difference {:.3} s at rise or set, {:.3} s at the top, {:.4}° in height, {:.4}° in bearing",
+        PASSES_REAL_UT1.len(), t, tca, el, az
+    );
+    assert_eq!(count, PASSES_UT1_EQ_UTC.iter().map(|c| c.rows.len()).sum::<usize>());
+    assert!(t < 0.4 && tca < 0.2, "{t} s, {tca} s");
     assert!(el < 0.05 && az < 0.2, "{el}°, {az}°");
 }
 
@@ -475,11 +485,12 @@ fn the_search_agrees_with_a_dense_scan() {
             for f in &found {
                 assert!(f.aos >= start && f.los <= end && f.aos <= f.tca && f.tca <= f.los, "{f:?}");
                 assert!(f.max_elevation_deg >= min_el - 1e-9, "{f:?}");
-                // the elevation at a reported rise or set is the threshold (unless the window cut the pass)
+                // the elevation at a reported rise or set is the threshold, and never below it (unless the
+                // window cut the pass, when it is whatever the elevation is at the cut)
                 for (t, cut) in [(f.aos, f.aos == start), (f.los, f.los == end)] {
                     let e = o.look_angles(&p.propagate(t).unwrap()).elevation_deg;
                     assert!(
-                        cut || (e - min_el).abs() < 1e-6,
+                        cut || (e >= min_el && e - min_el < 1e-6),
                         "{}: elevation {e}° at a reported crossing of {min_el}°",
                         case.name
                     );
@@ -509,6 +520,16 @@ fn a_satellite_inside_the_earth_is_an_error_not_a_position() {
     let p = Propagator::new(&tle).unwrap();
     assert!(p.propagate(tle.epoch()).is_ok());
     assert!(p.propagate(tle.epoch() + Duration::minutes(5)).is_ok());
+    // 50 minutes after epoch the reference still has it in orbit, 6391.7 km from the centre of the Earth:
+    // 13.6 km above the radius the check uses. That pins the radius from above; 1440 minutes (6372.5 km,
+    // 5.6 km below it) pins it from below.
+    let last = p.propagate(tle.epoch() + Duration::minutes(50)).expect("still in orbit at 50 minutes");
+    assert!((last.position.norm() - 6391.7).abs() < 0.1, "{} km", last.position.norm());
+    assert!(p
+        .propagate(tle.epoch() + Duration::minutes(1440))
+        .unwrap_err()
+        .to_string()
+        .contains("inside the Earth"));
     let err = p.propagate(tle.epoch() + Duration::minutes(55)).unwrap_err();
     assert!(matches!(err, Error::Propagation(_)) && err.to_string().contains("inside the Earth"), "{err}");
     assert!(p.propagate(tle.epoch() + Duration::minutes(60)).is_err());

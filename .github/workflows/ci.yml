@@ -19,5 +19,6 @@ jobs:
       - run: cargo doc --no-deps
         env:
           RUSTDOCFLAGS: -D warnings
-      # what crates.io would receive builds and passes its tests on its own
+      # what crates.io would receive: it must build on its own, and its tests must pass from that file list
       - run: cargo package
+      - run: cd target/package/rotastellar-track-*/ && cargo test
