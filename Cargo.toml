@@ -1,0 +1,19 @@
+[package]
+name = "rotastellar-track"
+version = "0.2.0"
+edition = "2021"
+description = "Parse two-line element sets and propagate satellite orbits with SGP4: position, ground track, look angles and pass prediction."
+license = "MIT"
+repository = "https://github.com/rotastellar/rotastellar-track"
+documentation = "https://docs.rs/rotastellar-track"
+readme = "README.md"
+keywords = ["satellite", "tle", "sgp4", "orbit", "tracking"]
+categories = ["science", "aerospace"]
+authors = ["Rotastellar <hello@rotastellar.com>"]
+exclude = [".github/"]
+
+[dependencies]
+# SGP4 itself is the `sgp4` crate (a port of Vallado's reference code). Its default features pull in serde;
+# this crate needs only the propagator, so they are off.
+sgp4 = { version = "2.4", default-features = false, features = ["std"] }
+chrono = { version = "0.4.43", default-features = false, features = ["std"] }
